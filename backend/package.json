@@ -1,0 +1,26 @@
+{
+  "name": "jetson-robot-control",
+  "version": "2.0.0",
+  "description": "Full-stack robot control app for Jetson Nano — terminal, movement, camera, GPIO, services",
+  "main": "server.js",
+  "scripts": {
+    "start": "node server.js",
+    "dev": "nodemon server.js"
+  },
+  "dependencies": {
+    "dotenv": "^16.4.5",
+    "express": "^4.19.2",
+    "uuid": "^9.0.1",
+    "ws": "^8.21.0"
+  },
+  "devDependencies": {
+    "nodemon": "^3.1.4"
+  },
+  "engines": {
+    "node": "16.x"
+  },
+  "notes": {
+    "gpio": "GPIO uses libgpiod CLI (gpioset/gpioget). Install: sudo apt install gpiod",
+    "node": "Jetson Nano (Ubuntu 18.04/JetPack 4) requires Node.js 16 from NodeSource. See README."
+  }
+}

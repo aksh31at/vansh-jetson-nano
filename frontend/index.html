@@ -1,0 +1,203 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <meta name="mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="theme-color" content="#080b10" />
+  <title>Robot Control</title>
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+
+  <!-- ── Status Bar ─────────────────────────────────────────────────────── -->
+  <header class="status-bar">
+    <div class="status-bar-left">
+      <div class="logo">⬡</div>
+      <span class="device-name" id="sys-hostname">Robot</span>
+    </div>
+    <div class="conn-pill" id="conn-pill">
+      <span class="conn-dot" id="conn-dot"></span>
+      <span id="conn-label">offline</span>
+    </div>
+    <div class="status-bar-right">
+      <span class="stat-chip" id="inf-ping">—</span>
+      <button class="connect-btn" id="connect-btn" onclick="toggleConnection()">Connect</button>
+    </div>
+  </header>
+
+  <!-- ── Connect Sheet (shown when disconnected) ────────────────────────── -->
+  <div class="connect-sheet" id="connect-sheet">
+    <div class="sheet-inner">
+      <div class="sheet-title">Connect to Jetson</div>
+      <div class="field-row">
+        <label>IP Address</label>
+        <input type="text" id="cfg-host" value="192.168.1.100"
+               inputmode="url" autocomplete="off" spellcheck="false"
+               placeholder="192.168.1.100" />
+      </div>
+      <div class="field-row">
+        <label>Port</label>
+        <input type="text" id="cfg-port" value="3000"
+               inputmode="numeric" autocomplete="off" spellcheck="false"
+               placeholder="3000" />
+      </div>
+      <button class="sheet-connect-btn" onclick="toggleConnection()">Connect to Robot</button>
+    </div>
+  </div>
+
+  <!-- ── Tab Bar ────────────────────────────────────────────────────────── -->
+  <nav class="tab-bar">
+    <button class="tab active" data-tab="drive"    onclick="switchTab('drive')">
+      <span class="tab-icon">◈</span><span class="tab-label">Drive</span>
+    </button>
+    <button class="tab" data-tab="camera"   onclick="switchTab('camera')">
+      <span class="tab-icon">◉</span><span class="tab-label">Camera</span>
+    </button>
+    <button class="tab" data-tab="terminal" onclick="switchTab('terminal')">
+      <span class="tab-icon">$_</span><span class="tab-label">Terminal</span>
+    </button>
+    <button class="tab" data-tab="controls" onclick="switchTab('controls')">
+      <span class="tab-icon">⊕</span><span class="tab-label">Controls</span>
+    </button>
+  </nav>
+
+  <!-- ── Main Content ───────────────────────────────────────────────────── -->
+  <main class="content">
+
+    <!-- DRIVE TAB -->
+    <section class="tab-panel active" id="tab-drive">
+
+      <div class="move-status-bar">
+        <span class="move-status-dot" id="move-dot"></span>
+        <span id="move-status">Stopped</span>
+      </div>
+
+      <!-- D-pad -->
+      <div class="dpad">
+        <div></div>
+        <button class="dpad-btn" id="btn-fwd" data-cmd="forward" disabled
+          ontouchstart="startMove('forward');return false;"
+          ontouchend="stopMove();return false;"
+          onmousedown="startMove('forward')"
+          onmouseup="stopMove()">
+          <span class="dpad-arrow">▲</span>
+        </button>
+        <div></div>
+        <button class="dpad-btn" id="btn-left" data-cmd="left" disabled
+          ontouchstart="startMove('left');return false;"
+          ontouchend="stopMove();return false;"
+          onmousedown="startMove('left')"
+          onmouseup="stopMove()">
+          <span class="dpad-arrow">◀</span>
+        </button>
+        <button class="dpad-btn dpad-stop" id="btn-stop" disabled
+          ontouchstart="stopMove();return false;"
+          onmousedown="stopMove()">
+          <span class="dpad-arrow">■</span>
+        </button>
+        <button class="dpad-btn" id="btn-right" data-cmd="right" disabled
+          ontouchstart="startMove('right');return false;"
+          ontouchend="stopMove();return false;"
+          onmousedown="startMove('right')"
+          onmouseup="stopMove()">
+          <span class="dpad-arrow">▶</span>
+        </button>
+        <div></div>
+        <button class="dpad-btn" id="btn-bwd" data-cmd="backward" disabled
+          ontouchstart="startMove('backward');return false;"
+          ontouchend="stopMove();return false;"
+          onmousedown="startMove('backward')"
+          onmouseup="stopMove()">
+          <span class="dpad-arrow">▼</span>
+        </button>
+        <div></div>
+      </div>
+
+      <!-- Quick services -->
+      <div class="service-quickbar" id="service-quickbar">
+        <div class="empty-state">Connect to load services</div>
+      </div>
+
+    </section>
+
+    <!-- CAMERA TAB -->
+    <section class="tab-panel" id="tab-camera">
+      <div class="camera-view">
+        <img id="camera-img" src="" alt="camera stream" style="display:none" />
+        <div class="camera-placeholder" id="camera-placeholder">
+          <div class="cam-icon">◉</div>
+          <div class="cam-text">Camera offline</div>
+          <div class="cam-sub">Connect to start stream</div>
+        </div>
+        <div class="cam-overlay-badge" id="cam-badge">OFFLINE</div>
+      </div>
+      <div class="cam-info-row">
+        <span class="cam-info-item" id="cam-info-host">—</span>
+        <button class="cam-refresh-btn" onclick="reloadCamera()">↻ Reload</button>
+      </div>
+    </section>
+
+    <!-- TERMINAL TAB -->
+    <section class="tab-panel" id="tab-terminal">
+      <div class="term-output" id="term-output"></div>
+      <div class="quick-scroll" id="quick-scroll">
+        <button onclick="quickCmd('tegrastats')">tegrastats</button>
+        <button onclick="quickCmd('ls ~/')">ls ~/</button>
+        <button onclick="quickCmd('df -h')">disk</button>
+        <button onclick="quickCmd('free -h')">memory</button>
+        <button onclick="quickCmd('ps aux --sort=-%cpu | head -12')">processes</button>
+        <button onclick="quickCmd('ls /dev/video*')">cameras</button>
+        <button onclick="quickCmd('ifconfig')">network</button>
+        <button onclick="quickCmd('gpiodetect')">gpio</button>
+        <button onclick="clearTerminal()">clear</button>
+        <button onclick="killProcess()" class="danger-quick">kill</button>
+      </div>
+      <div class="term-input-bar">
+        <span class="term-ps1" id="term-prompt-prefix">$</span>
+        <input class="term-input" id="term-input" disabled
+          placeholder="connect first…"
+          onkeydown="onTermKey(event)"
+          autocomplete="off" spellcheck="false"
+          autocorrect="off" autocapitalize="off" />
+        <button class="term-send" id="term-send-btn" disabled onclick="submitTerminal()">⏎</button>
+      </div>
+    </section>
+
+    <!-- CONTROLS TAB (GPIO + Services + System) -->
+    <section class="tab-panel" id="tab-controls">
+
+      <div class="section-header">
+        <span>Services</span>
+        <button class="section-refresh" onclick="refreshServices()">↻</button>
+      </div>
+      <div class="services-list" id="services-list">
+        <div class="empty-state">Connect to load services</div>
+      </div>
+
+      <div class="section-header" style="margin-top:16px">
+        <span>GPIO Pins</span>
+        <span class="gpio-chip-tag" id="inf-gpio-chip"></span>
+        <button class="section-refresh" onclick="readAllGpio()">↻</button>
+      </div>
+      <div class="gpio-grid" id="gpio-grid">
+        <div class="empty-state">Connect to load pins</div>
+      </div>
+
+      <div class="section-header" style="margin-top:16px">
+        <span>System</span>
+        <span id="inf-session" style="font-size:11px;color:var(--text3);margin-left:auto;margin-right:8px"></span>
+      </div>
+      <div class="sysinfo-list" id="sysinfo-grid">
+        <div class="empty-state">Connect to load info</div>
+      </div>
+
+    </section>
+
+  </main>
+
+  <script src="app.js"></script>
+</body>
+</html>
